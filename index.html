@@ -5,694 +5,815 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>普通話水平測試朗讀作品9號</title>
     <style>
-        :root {
-            --primary-color: #4a90e2;
-            --text-color: #333;
-            --bg-color: #f5f7fa;
-            --star-inactive: #ccc;
-            --star-active: #ffc107;
-            --font-stack: 'Yuanti SC', 'YouYuan', 'Microsoft YaHei', sans-serif;
-            --pinyin-font: 'Calibri', sans-serif;
-        }
-
+        /* 字體設置：圓體優先 */
         body {
-            font-family: var(--font-stack);
+            font-family: "Yuanti SC", "YouYuan", "Microsoft YaHei", "Rounded Mplus 1c", sans-serif;
+            background-color: #f5f7fa;
             margin: 0;
             padding: 0;
-            background-color: var(--bg-color);
-            color: var(--text-color);
-            padding-bottom: 120px; /* Space for bottom bar */
+            color: #333;
+            /* 防止iOS點擊高亮 */
+            -webkit-tap-highlight-color: transparent;
+            /* 給底部軌道留空間 */
+            padding-bottom: 120px; 
         }
 
-        /* --- Login Overlay --- */
+        /* 拼音字體 - 使用 Calibri Regular */
+        .pinyin {
+            font-family: "Calibri", sans-serif;
+            font-size: 1.1em;
+            color: #666;
+            margin-bottom: 4px;
+            line-height: 1.2;
+            font-weight: normal;
+        }
+
+        /* 漢字字體 */
+        .hanzi {
+            font-size: 1.4em;
+            font-weight: bold;
+            line-height: 1.5;
+            color: #2c3e50;
+            letter-spacing: 1px;
+        }
+
+        /* 頂部固定標題和版權聲明 */
+        #header-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 15px 20px;
+            background: rgba(255, 255, 255, 0.98);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+            z-index: 100;
+            text-align: right;
+            box-sizing: border-box;
+        }
+
+        #page-title {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 8px;
+        }
+
+        #disclaimer {
+            font-size: 0.75em;
+            color: #999;
+            line-height: 1.4;
+            max-width: 100%;
+            word-wrap: break-word;
+        }
+
+        /* 主內容區域 */
+        #main-content {
+            padding: 140px 20px 40px 20px; 
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        /* 句子容器 */
+        .sentence-container {
+            background: #fff;
+            border-radius: 12px;
+            padding: 20px 25px;
+            margin-bottom: 25px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.03);
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            position: relative;
+            border-left: 5px solid transparent;
+        }
+        
+        .sentence-container.playing {
+            border: 2px solid #FFD700;
+            background-color: #fffcf0;
+            transform: scale(1.02);
+            box-shadow: 0 8px 25px rgba(255, 215, 0, 0.15);
+        }
+
+        .controls-row {
+            margin-top: 15px;
+            display: flex;
+            align-items: center;
+        }
+
+        .play-btn {
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            padding: 10px 24px;
+            border-radius: 30px;
+            font-size: 1em;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s;
+            outline: none;
+            box-shadow: 0 4px 10px rgba(76, 175, 80, 0.2);
+            font-family: inherit;
+        }
+
+        .play-btn:active { transform: scale(0.95); }
+        .play-btn.paused { background-color: #FF9800; box-shadow: 0 4px 10px rgba(255, 152, 0, 0.2); }
+        
+        /* 獎勵機制：底部軌道容器 */
+        #reward-track-container {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 100px;
+            background: #fff;
+            box-shadow: 0 -4px 20px rgba(0,0,0,0.08);
+            z-index: 90;
+            display: flex;
+            align-items: center;
+            justify-content: center; 
+        }
+
+        #track-scroll-area {
+            display: flex;
+            align-items: center;
+            justify-content: center; 
+            overflow-x: auto;
+            overflow-y: hidden;
+            -webkit-overflow-scrolling: touch;
+            padding: 0 20px;
+            width: 100%;
+            height: 100%;
+            box-sizing: border-box;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+        }
+        #track-scroll-area::-webkit-scrollbar { display: none; }
+
+        #reward-track {
+            display: flex;
+            align-items: center;
+            white-space: nowrap;
+            padding-right: 20px;
+        }
+
+        .star-wrapper {
+            display: flex;
+            align-items: center;
+        }
+
+        .star {
+            font-size: 28px;
+            color: #e0e0e0;
+            margin: 0 2px;
+            transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            line-height: 1;
+        }
+
+        .star.active {
+            color: #FFD700;
+            text-shadow: 0 0 10px rgba(255, 215, 0, 0.6);
+            transform: scale(1.3);
+        }
+
+        .track-line {
+            height: 5px;
+            width: 15px;
+            background: #f0f0f0;
+            border-radius: 2px;
+            transition: background 0.4s ease;
+        }
+        
+        .track-line.active { background: #FFD700; box-shadow: 0 0 5px rgba(255, 215, 0, 0.4); }
+
+        .trophy {
+            font-size: 42px;
+            color: #e0e0e0;
+            margin-left: 5px;
+            transition: all 0.6s;
+            filter: grayscale(100%);
+            opacity: 0.5;
+            line-height: 1;
+        }
+
+        .trophy.active {
+            color: #FFD700;
+            filter: grayscale(0%);
+            opacity: 1;
+            filter: drop-shadow(0 0 10px gold);
+            animation: bounce 1s infinite alternate;
+        }
+
+        @keyframes bounce {
+            from { transform: translateY(0); }
+            to { transform: translateY(-8px); }
+        }
+
+        /* 登錄遮罩層 */
         #login-overlay {
             position: fixed;
             top: 0;
             left: 0;
             width: 100%;
             height: 100%;
-            background: white;
+            background: #f0f4f8;
             z-index: 2000;
             display: flex;
             flex-direction: column;
-            align-items: center;
             justify-content: center;
-        }
-        
-        .login-box {
-            text-align: center;
-            width: 80%;
-            max-width: 300px;
+            align-items: center;
+            font-family: "Yuanti SC", "YouYuan", sans-serif;
         }
 
-        .login-box h2 {
-            font-size: 24px;
-            margin-bottom: 30px;
-            color: var(--primary-color);
+        .login-box {
+            background: white;
+            padding: 40px 30px;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            text-align: center;
+            width: 85%;
+            max-width: 320px;
         }
 
         .login-input {
             width: 100%;
-            padding: 10px;
-            margin-bottom: 15px;
-            border: 1px solid #ddd;
-            border-radius: 20px;
-            font-family: var(--font-stack);
-            font-size: 16px;
-            text-align: center;
+            padding: 12px;
+            margin: 10px 0;
+            border: 2px solid #eee;
+            border-radius: 8px;
             box-sizing: border-box;
+            font-size: 16px;
+            transition: border 0.3s;
+            text-align: center;
             outline: none;
         }
+        
+        .login-input:focus { border-color: #4CAF50; }
 
-        .enter-btn {
-            background-color: var(--primary-color);
-            color: white;
-            border: none;
-            padding: 10px 40px;
-            border-radius: 20px;
-            font-size: 18px;
-            cursor: pointer;
+        .login-btn {
             width: 100%;
-            font-family: var(--font-stack);
-        }
-
-        .error-msg {
-            color: red;
-            margin-top: 10px;
-            font-size: 14px;
-            display: none;
-        }
-
-        /* --- Header --- */
-        .fixed-header {
-            position: fixed;
-            top: 10px;
-            right: 15px;
-            text-align: right;
-            z-index: 100;
-            pointer-events: none; /* Let clicks pass through */
-        }
-
-        .page-title {
-            font-size: 18px;
-            font-weight: bold;
-            color: #333;
-            background: rgba(255,255,255,0.8);
-            padding: 5px 10px;
-            border-radius: 10px;
-            display: inline-block;
-        }
-
-        .disclaimer {
-            font-size: 10px;
-            color: gray;
-            margin-top: 5px;
-            max-width: 200px;
-            background: rgba(255,255,255,0.8);
-            padding: 5px;
-            border-radius: 5px;
-            margin-left: auto;
-        }
-
-        /* --- Main Content --- */
-        .container {
-            max-width: 800px;
-            margin: 0 auto;
-            padding: 80px 20px 20px 20px;
-        }
-
-        .sentence-item {
-            background: white;
-            border-radius: 15px;
-            padding: 20px;
-            margin-bottom: 20px;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-        }
-
-        .pinyin-line {
-            font-family: var(--pinyin-font);
-            font-size: 18px;
-            color: #666;
-            line-height: 1.5;
-            word-wrap: break-word;
-        }
-
-        .hanzi-line {
-            font-size: 22px;
-            font-weight: bold;
-            line-height: 1.5;
-        }
-
-        .controls {
-            display: flex;
-            align-items: center;
-            margin-top: 5px;
-        }
-
-        .play-btn {
-            background: var(--primary-color);
+            padding: 12px;
+            background: #4CAF50;
             color: white;
             border: none;
-            width: 40px;
-            height: 40px;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
+            border-radius: 8px;
             font-size: 18px;
+            cursor: pointer;
+            margin-top: 10px;
+            font-weight: bold;
             transition: background 0.2s;
         }
+        
+        .login-btn:active { background: #43A047; }
 
-        .play-btn.playing {
-            background: #ff5722; /* Pause color */
+        #login-msg {
+            color: #ff4d4f;
+            font-size: 14px;
+            height: 20px;
+            margin-top: 8px;
         }
 
-        .play-btn:active {
-            transform: scale(0.95);
-        }
-
-        /* --- Finish Section --- */
-        .finish-section {
+        /* 完成按鈕區域 */
+        #completion-area {
             text-align: center;
-            margin-top: 40px;
-            margin-bottom: 40px;
+            margin-top: 50px;
+            padding-bottom: 20px;
         }
 
-        .complete-btn {
-            background: #ccc;
-            color: white;
+        #finish-btn {
+            background: #e0e0e0;
             border: none;
-            padding: 12px 30px;
-            border-radius: 25px;
-            font-size: 18px;
-            font-family: var(--font-stack);
+            padding: 15px 40px;
+            border-radius: 50px;
+            color: #999;
+            font-size: 1.1em;
+            font-weight: bold;
             cursor: not-allowed;
             transition: all 0.3s;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            display: inline-block;
+            box-shadow: none;
         }
 
-        .complete-btn.active {
-            background: linear-gradient(135deg, #42d392 0%, #3bb2b8 100%);
+        #finish-btn.active {
+            background: linear-gradient(45deg, #FFD700, #FFA500);
+            color: white;
             cursor: pointer;
-            transform: scale(1.05);
+            box-shadow: 0 8px 25px rgba(255, 165, 0, 0.4);
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
         }
 
         .home-link {
-            display: block;
-            margin-top: 20px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-top: 30px;
             color: #666;
             text-decoration: none;
-            font-size: 14px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 5px;
-        }
-
-        /* --- Bottom Reward Track --- */
-        .reward-track-container {
-            position: fixed;
-            bottom: 0;
-            left: 0;
-            width: 100%;
-            height: 60px;
-            background: white;
-            box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
-            z-index: 1000;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            overflow-x: auto;
-        }
-
-        .track-inner {
-            display: flex;
-            align-items: center;
-            padding: 0 20px;
+            font-size: 1em;
             gap: 10px;
+            padding: 12px 25px;
+            background: #fff;
+            border-radius: 30px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            transition: transform 0.2s;
         }
+        
+        .home-link:active { transform: scale(0.95); }
 
-        .star-node {
-            font-size: 20px;
-            color: var(--star-inactive);
-            transition: color 0.5s ease, transform 0.3s;
-        }
-
-        .star-node.completed {
-            color: var(--star-active);
-            transform: scale(1.2);
-            text-shadow: 0 0 5px rgba(255, 193, 7, 0.5);
-        }
-
-        .trophy-node {
-            font-size: 24px;
-            color: var(--star-inactive);
-            margin-left: 10px;
-            transition: all 0.5s;
-        }
-
-        .trophy-node.completed {
-            color: gold;
-            filter: drop-shadow(0 0 8px gold);
-            animation: bounce 1s infinite;
-        }
-
-        @keyframes bounce {
-            0%, 100% { transform: translateY(0); }
-            50% { transform: translateY(-5px); }
-        }
-
-        /* --- Modal --- */
-        .modal-overlay {
+        /* 彈窗 */
+        #modal {
             display: none;
             position: fixed;
             top: 0;
             left: 0;
             width: 100%;
             height: 100%;
-            background: rgba(0,0,0,0.5);
+            background: rgba(0,0,0,0.6);
             z-index: 3000;
-            align-items: center;
             justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(4px);
         }
 
         .modal-content {
             background: white;
-            padding: 30px;
+            padding: 40px;
             border-radius: 20px;
             text-align: center;
             width: 80%;
             max-width: 320px;
-            animation: popUp 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 20px 50px rgba(0,0,0,0.2);
+            animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
         }
 
-        @keyframes popUp {
-            from { transform: scale(0.8); opacity: 0; }
+        .modal-btn {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            margin-top: 25px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            box-shadow: 0 4px 10px rgba(76, 175, 80, 0.3);
+        }
+
+        @keyframes popIn {
+            from { transform: scale(0.5); opacity: 0; }
             to { transform: scale(1); opacity: 1; }
         }
 
-        .close-modal-btn {
-            margin-top: 20px;
-            padding: 8px 25px;
-            background: #eee;
-            border: none;
-            border-radius: 15px;
-            cursor: pointer;
-            font-family: var(--font-stack);
-        }
-
-        /* --- Developer Tools --- */
+        /* 開發者模式 */
         #dev-trigger {
             position: fixed;
-            top: 10px;
-            left: 10px;
-            font-size: 20px;
+            top: 15px;
+            left: 15px;
+            font-size: 24px;
+            color: #ccc;
             cursor: pointer;
-            z-index: 2001; /* Above login */
+            z-index: 101;
+            display: none;
             opacity: 0.3;
-            display: none; /* JS will show this if Windows */
+            transition: opacity 0.3s;
         }
-
+        
+        #dev-trigger:hover { opacity: 0.8; }
+        
         #dev-panel {
             display: none;
             position: fixed;
-            top: 50px;
-            left: 10px;
-            width: 300px;
-            background: rgba(0,0,0,0.9);
-            color: #0f0;
-            padding: 15px;
-            border-radius: 10px;
-            z-index: 5000;
-            font-family: monospace;
-            font-size: 12px;
-        }
-        
-        #dev-panel button {
-            background: #333;
-            color: white;
-            border: 1px solid #555;
-            padding: 5px 10px;
-            margin: 5px 0;
-            cursor: pointer;
+            bottom: 120px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 90%;
+            max-width: 600px;
+            background: rgba(0,0,0,0.95);
+            color: #00ff00;
+            padding: 20px;
+            border-radius: 12px;
+            z-index: 4000;
+            font-family: 'Courier New', monospace;
+            box-shadow: 0 0 30px rgba(0,255,0,0.1);
+            text-align: left;
         }
 
-        #json-output {
-            width: 100%;
-            height: 100px;
-            background: #222;
-            color: #ddd;
-            border: none;
-            margin-top: 10px;
-            font-size: 10px;
+        .dev-info { font-size: 14px; margin-bottom: 10px; color: #fff; }
+        .dev-highlight { color: #ffff00; font-weight: bold; }
+        
+        .dev-btn {
+            background: #333;
+            color: #fff;
+            border: 1px solid #555;
+            padding: 8px 15px;
+            margin: 5px 5px 5px 0;
+            cursor: pointer;
+            border-radius: 4px;
+            font-family: inherit;
         }
+        .dev-btn:hover { background: #555; }
+        .dev-btn.recording { background: #d32f2f; border-color: #f44336; animation: flash 1s infinite; }
+        
+        @keyframes flash { 50% { opacity: 0.5; } }
     </style>
 </head>
 <body>
 
-    <!-- Developer Trigger -->
-    <div id="dev-trigger" onclick="toggleDevPanel()">🛠️</div>
+    <audio id="audio-player" preload="metadata">
+        <source src="pscleadreading09.mp3" type="audio/mpeg">
+        您的瀏覽器不支持音頻播放。
+    </audio>
 
-    <!-- Dev Panel -->
-    <div id="dev-panel">
-        <h3>時間軸標記工具</h3>
-        <div>當前句子: <span id="dev-current-idx">0</span></div>
-        <div>時間: <span id="dev-timer">0.00</span>s</div>
-        <button onclick="startRecording()">▶ 開始錄製模式 (Space=Next)</button>
-        <button onclick="copyJson()">📋 複製 JSON</button>
-        <textarea id="json-output" placeholder="錄製結束後JSON將顯示在此處..."></textarea>
-    </div>
-
-    <!-- Login Overlay -->
     <div id="login-overlay">
-        <div class="login-box">
-            <h2>開始練習</h2>
-            <input type="text" id="username" class="login-input" placeholder="請輸入您的名字">
-            <input type="password" id="password" class="login-input" placeholder="密碼">
-            <button class="enter-btn" onclick="attemptLogin()">進入</button>
-            <div class="error-msg" id="login-error">請輸入正確密碼</div>
-        </div>
+    <h2 style="font-size: 28px; color: #2c3e50; margin-bottom: 10px; font-weight: bold;">作品9號</h2>
+    <h3 style="font-size: 18px; color: #666; margin-bottom: 25px; font-weight: normal;">開始練習</h3>
+    <div class="login-box">
+        <input type="text" id="username" class="login-input" placeholder="請輸入您的名字" autocomplete="off">
+        <input type="password" id="password" class="login-input" placeholder="請輸入密碼">
+        <div id="login-msg"></div>
+        <button class="login-btn" onclick="checkLogin()">進入</button>
     </div>
+</div>
 
-    <!-- Header -->
-    <div class="fixed-header">
-        <div class="page-title">普通話水平測試朗讀作品9號</div>
-        <div class="disclaimer">
+    <div id="header-container">
+        <div id="dev-trigger" onclick="toggleDevPanel()">🛠️</div>
+        <div id="page-title">普通話水平測試朗讀作品9號</div>
+        <div id="disclaimer">
             本網頁拼音均由AI生成，標準注音請參考《普通話水平測試實施綱要（2021年版）》。<br>
-            錄音僅供參考。網頁僅供VTC内部使用。<br>
-            職業訓練局普通話培訓測試中心版權所有。
+            錄音僅供參考。網頁僅供機構内部使用。普通話培訓測試中心版權所有。
         </div>
     </div>
 
-    <!-- Main Content -->
-    <div class="container" id="content-area">
-        <!-- Sentences will be injected here by JS -->
-    </div>
+    <div id="main-content">
+        <div id="sentences-wrapper"></div>
 
-    <!-- Finish Button Area -->
-    <div class="finish-section">
-        <button id="complete-btn" class="complete-btn" onclick="handleCompletion()">我已完成跟讀練習啦！</button>
-        <a href="https://echo02-game.github.io/pscleadreading-hub/" class="home-link">
-            <span>📖</span> 回主目錄
-        </a>
-    </div>
-
-    <!-- Reward Track -->
-    <div class="reward-track-container">
-        <div class="track-inner" id="star-track">
-            <!-- Stars will be injected here -->
+        <div id="completion-area">
+            <button id="finish-btn" onclick="handleFinish()">我已完成跟讀練習啦！</button>
+            <a href="https://echo02-game.github.io/pscleadreading-hub/" class="home-link">
+                <span style="font-size: 20px;">📖</span> 回主目錄
+            </a>
         </div>
     </div>
 
-    <!-- Completion Modal -->
-    <div class="modal-overlay" id="completion-modal">
+    <div id="reward-track-container">
+        <div id="track-scroll-area">
+            <div id="reward-track"></div>
+        </div>
+    </div>
+
+    <div id="modal">
         <div class="modal-content">
-            <div style="font-size: 40px; margin-bottom: 10px;">🏆</div>
-            <h3>太棒啦！</h3>
-            <p>打卡信息已複製，快去分享努力後的喜悅吧！</p>
-            <button class="close-modal-btn" onclick="closeModal()">關閉</button>
+            <div style="font-size: 50px; margin-bottom: 15px;">🎉</div>
+            <h3 style="margin: 10px 0; color: #2c3e50; font-size: 24px;">太棒啦！</h3>
+            <p style="color: #666; font-size: 16px; line-height: 1.5;">打卡信息已複製，<br>快去分享努力後的喜悅吧！</p>
+            <button class="modal-btn" onclick="closeModal()">關閉</button>
+        </div>
+    </div>
+
+    <div id="dev-panel">
+        <div style="border-bottom: 1px solid #333; padding-bottom: 10px; margin-bottom: 10px;">
+            <strong>開發者時間軸標記工具</strong>
+        </div>
+        <div class="dev-info">當前時間: <span id="dev-time" class="dev-highlight">0.00</span>s</div>
+        <div class="dev-info">正在錄製: 第 <span id="dev-index" class="dev-highlight">0</span> 句</div>
+        <div class="dev-info" id="dev-text" style="color: #aaa; font-style: italic; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">準備就緒...</div>
+        <div style="margin-top: 15px;">
+            <button class="dev-btn" id="btn-record-start" onclick="startDevRecording()">▶ 開始錄製模式</button>
+            <button class="dev-btn" onclick="markNextSentence()">🚩 標記下一句 (Space)</button>
+            <button class="dev-btn" onclick="exportJson()">📋 複製 JSON</button>
         </div>
     </div>
 
     <script>
-        // --- Configuration & Data ---
-        // Placeholder timings - USE DEV MODE TO FIX THESE
-        let sentenceData = [
-  {
-    "text": "我常想讀書人是世間幸福人，因為他除了擁有現實的世界之外，還擁有另一個更為浩瀚也更為豐富的世界。",
-    "pinyin": "Wǒ cháng xiǎng dú shū rén shì shì jiān xìng fú rén, yīn wèi tā chú le yōng yǒu xiàn shí de shì jiè zhī wài, hái yōng yǒu lìng yī gè gèng wéi hào hàn yě gèng wéi fēng fù de shì jiè.",
-    "start": 0,
-    "end": 21.61
-  },
-  {
-    "text": "現實的世界是人人都有的，而後一個世界卻為讀書人所獨有。",
-    "pinyin": "Xiàn shí de shì jiè shì rén rén dōu yǒu de, ér hòu yī gè shì jiè què wèi dú shū rén suǒ dú yǒu.",
-    "start": 21.61,
-    "end": 31.15
-  },
-  {
-    "text": "由此我想，那些失去或不能閱讀的人是多麼的不幸，他們的喪失是不可補償的。",
-    "pinyin": "Yóu cǐ wǒ xiǎng, nà xiē shī qù huò bù néng yuè dú de rén shì duō me de bù xìng, tā men de sàng shī shì bù kě bǔ cháng de.",
-    "start": 31.15,
-    "end": 43.45
-  },
-  {
-    "text": "世間有諸多的不平等，財富的不平等，權力的不平等，而閱讀能力的擁有或喪失卻體現為精神的不平等。",
-    "pinyin": "Shì jiān yǒu zhū duō de bù píng děng, cái fù de bù píng děng, quán lì de bù píng děng, ér yuè dú néng lì de yōng yǒu huò sàng shī què tǐ xiàn wéi jīng shén de bù píng děng.",
-    "start": 43.45,
-    "end": 59.41
-  },
-  {
-    "text": "一個人的一生，衹能經歷自己擁有的那一份欣悅，那一份苦難，也許再加上他親自聞知的那一些關於自身以外的經歷和經驗。",
-    "pinyin": "Yī gè rén de yī shēng, zhǐ néng jīng lì zì jǐ yōng yǒu de nà yī fèn xīn yuè, nà yī fèn kǔ nàn, yě xǔ zài jiā shàng tā qīn zì wén zhī de nà yī xiē guān yú zì shēn yǐ wài de jīng lì hé jīng yàn.",
-    "start": 59.41,
-    "end": 78.26
-  },
-  {
-    "text": "然而，人們通過閱讀，卻能進入不同時空的諸多他人的世界。",
-    "pinyin": "Rán ér, rén men tōng guò yuè dú, què néng jìn rù bù tóng shí kōng de zhū duō tā rén de shì jiè.",
-    "start": 78.26,
-    "end": 88.17
-  },
-  {
-    "text": "這樣，具有閱讀能力的人，無形間獲得了超越有限生命的無限可能性。",
-    "pinyin": "Zhè yàng, jù yǒu yuè dú néng lì de rén, wú xíng jiān huò dé le chāo yuè yǒu xiàn shēng mìng de wú xiàn kě néng xìng.",
-    "start": 88.17,
-    "end": 98.02
-  },
-  {
-    "text": "閱讀不僅使他多識了草木蟲魚之名，而且可以上溯遠古下及未來，飽覽存在的與非存在的奇風異俗。",
-    "pinyin": "Yuè dú bù jǐn shǐ tā duō shí le cǎo mù chóng yú zhī míng, ér qiě kě yǐ shàng sù yuǎn gǔ xià jí wèi lái, bǎo lǎn cún zài de yǔ fēi cún zài de qí fēng yì sú.",
-    "start": 98.02,
-    "end": 117.04
-  },
-  {
-    "text": "更為重要的是，讀書加惠於人們的不僅是知識的增廣，而且還在於精神的感化與陶冶。",
-    "pinyin": "Gèng wéi zhòng yào de shì, dú shū jiā huì yú rén men de bù jǐn shì zhī shí de zēng guǎng, ér qiě hái zài yú jīng shén de gǎn huà yǔ táo yě.",
-    "start": 117.04,
-    "end": 131.32
-  },
-  {
-    "text": "人們從讀書學做人，從那些往哲先賢以及當代才俊的著述中學得他們的人格。",
-    "pinyin": "Rén men cóng dú shū xué zuò rén, cóng nà xiē wǎng zhé xiān xián yǐ jí dāng dài cái jùn de zhù shù zhōng xué dé tā men de rén gé.",
-    "start": 131.32,
-    "end": 141.84
-  },
-  {
-    "text": "人們從《論語》中學得智慧的思考，從《史記》中學得嚴肅的歷史精神，從《正氣歌》中學得人格的剛烈，從馬克思學得人世的激情，從魯迅學得批判精神，從托爾斯泰學得道德的執着。",
-    "pinyin": "Rén men cóng \"Lún yǔ\" zhōng xué dé zhì huì de sī kǎo, cóng \"Shǐ jì\" zhōng xué dé yán sù de lì shǐ jīng shén, cóng \"Zhèng qì gē\" zhōng xué dé rén gé de gāng liè, cóng Mǎ kè sī xué dé rén shì de jī qíng, cóng Lǔ xùn xué dé pī pàn jīng shén, cóng Tuō ěr sī tài xué dé dào dé de zhí zhuó.",
-    "start": 141.84,
-    "end": 167.39
-  }
+        // 用戶輸入的名字
+        let currentUser = "";
+        
+        var sentenceData = [
+    {
+        "text": "我常想讀書人是世間幸福人，因為他除了擁有現實的世界之外，還擁有另一個更為浩瀚也更為豐富的世界。",
+        "pinyin": "Wǒ cháng xiǎng dúshū rén shì shìjiān xìngfú rén, yīnwèi tā chúle yōngyǒu xiànshí de shìjiè zhī wài, hái yōngyǒu lìng yīgè gèng wéi hàohàn yě gèng wéi fēngfù de shìjiè.",
+        "start": 0,
+        "duration": 21.97
+    },
+    {
+        "text": "現實的世界是人人都有的，而後一個世界卻為讀書人所獨有。",
+        "pinyin": "Xiànshí de shìjiè shì rén rén dōu yǒu de, ér hòu yīgè shìjiè què wéi dúshū rén suǒ dúyǒu.",
+        "start": 21.97,
+        "duration": 9.07
+    },
+    {
+        "text": "由此我想，那些失去或不能閱讀的人是多麼的不幸，他們的喪失是不可補償的。",
+        "pinyin": "Yóucǐ wǒ xiǎng, nàxiē shīqù huò bùnéng yuèdú de rén shì duōme de bùxìng, tāmen de sàngshī shì bùkě bǔcháng de.",
+        "start": 31.04,
+        "duration": 12.72
+    },
+    {
+        "text": "世間有諸多的不平等，財富的不平等，權力的不平等，而閱讀能力的擁有或喪失卻體現為精神的不平等。",
+        "pinyin": "Shìjiān yǒu zhūduō de bù píngděng, cáifù de bù píngděng, quánlì de bù píngděng, ér yuèdú nénglì de yōngyǒu huò sàngshī què tǐxiàn wèi jīngshén de bù píngděng.",
+        "start": 43.76,
+        "duration": 15.81
+    },
+    {
+        "text": "一個人的一生，衹能經歷自己擁有的那一份欣悅，那一份苦難，也許再加上他親自聞知的那一些關於自身以外的經歷和經驗。",
+        "pinyin": "Yīgè rén de yīshēng, zhǐ néng jīnglì zìjǐ yōngyǒu de nà yī fèn xīnyuè, nà yī fèn kǔnàn, yěxǔ zài jiāshàng tā qīnzì wénzhī de nà yīxiē guānyú zìshēn yǐwài de jīnglì hé jīngyàn.",
+        "start": 59.57,
+        "duration": 19.16
+    },
+    {
+        "text": "然而，人們通過閱讀，卻能進入不同時空的諸多他人的世界。",
+        "pinyin": "Rán'ér, rénmen tōngguò yuèdú, què néng jìnrù bùtóng shíkōng de zhūduō tārén de shìjiè.",
+        "start": 78.73,
+        "duration": 9.79
+    },
+    {
+        "text": "這樣，具有閱讀能力的人，無形間獲得了超越有限生命的無限可能性。",
+        "pinyin": "Zhèyàng, jùyǒu yuèdú nénglì de rén, wúxíngjiān huòdé le chāoyuè yǒuxiàn shēngmìng de wúxiàn kěnéngxìng.",
+        "start": 88.52,
+        "duration": 9.86
+    },
+    {
+        "text": "閱讀不僅使他多識了草木蟲魚之名，而且可以上溯遠古下及未來，飽覽存在的與非存在的奇風異俗。",
+        "pinyin": "Yuèdú bùjǐn shǐ tā duōshí le cǎomù chóngyú zhī míng, érqiě kěyǐ shàngsù yuǎngǔ xià jí wèilái, bǎolǎn cúnzài de yǔ fēi cúnzài de qífēng yìsú.",
+        "start": 98.39,
+        "duration": 19.03
+    },
+    {
+        "text": "更為重要的是，讀書加惠於人們的不僅是知識的增廣，而且還在於精神的感化與陶冶。",
+        "pinyin": "Gèng wéi zhòngyào de shì, dúshū jiāhuì yú rénmen de bùjǐn shì zhīshi de zēngguǎng, érqiě hái zàiyú jīngshén de gǎnhuà yǔ táoyě.",
+        "start": 117.42,
+        "duration": 13.62
+    },
+    {
+        "text": "人們從讀書學做人，從那些往哲先賢以及當代才俊的著述中學得他們的人格。",
+        "pinyin": "Rénmen cóng dúshū xué zuòrén, cóng nàxiē wǎngzhé xiānxián yǐjí dāngdài cáijùn de zhùshù zhōng xué dé tāmen de réngé.",
+        "start": 131.04,
+        "duration": 10.84
+    },
+    {
+        "text": "人們從《論語》中學得智慧的思考，從《史記》中學得嚴肅的歷史精神，從《正氣歌》中學得人格的剛烈，從馬克思學得人世的激情，從魯迅學得批判精神，從托爾斯泰學得道德的執着。",
+        "pinyin": "Rénmen cóng “Lúnyǔ” zhōng xué dé zhìhuì de sīkǎo, cóng “Shǐjì” zhōng xué dé yánsù de lìshǐ jīngshén, cóng “Zhèngqì Gē” zhōng xué dé réngé de gāngliè, cóng Mǎkèsī xué dé rénshì de jīqíng, cóng Lǔxùn xué dé pīpàn jīngshén, cóng Tuō'ěrsītài xué dé dàodé de zhízhuó.",
+        "start": 141.88,
+        "duration": 25.53
+    }
 ];
 
-        // Global State
-        let currentUser = "";
-        let audio = new Audio('pscleadreading09.mp3');
-        let playInterval = null;
-        let playedSentences = new Set();
-        let isRecording = false;
-        let recordStartTime = 0;
-        let recordedTimestamps = [];
-        let currentRecordIdx = 0;
+        // 狀態變量
+        let playingIndex = -1;
+        let isPlaying = false;
+        let playedSentences = new Array(sentenceData.length).fill(false);
+        let audioPlayer = document.getElementById('audio-player');
+        let checkInterval = null;
 
-        // --- Initialization ---
-        window.onload = function() {
-            // Check for Windows to show dev tool
-            if (navigator.platform.indexOf('Win') > -1 || navigator.userAgent.includes("Windows")) {
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            renderContent();
+            renderRewardTrack();
+
+            const isWindows = (navigator.platform.indexOf('Win') > -1) || 
+                              (navigator.userAgent.indexOf('Windows') > -1);
+
+            if (isWindows) {
                 document.getElementById('dev-trigger').style.display = 'block';
             }
 
-            renderContent();
-            renderTrack();
-            
-            // Login Enter key
-            document.getElementById('password').addEventListener('keyup', function(event) {
-                if (event.key === 'Enter') attemptLogin();
+            document.getElementById('password').addEventListener("keypress", function(event) {
+                if (event.key === "Enter") checkLogin();
             });
-        };
+            document.getElementById('username').addEventListener("keypress", function(event) {
+                if (event.key === "Enter") document.getElementById('password').focus();
+            });
 
-        // --- Login Logic ---
-        function attemptLogin() {
-            const name = document.getElementById('username').value.trim();
-            const pass = document.getElementById('password').value.trim();
-            const errorMsg = document.getElementById('login-error');
+            adjustPadding();
+        });
 
-            if (!name) {
-                alert("請輸入名字");
-                return;
-            }
+        window.addEventListener('resize', adjustPadding);
 
-            if (pass === 'vtcpsc') {
-                currentUser = name;
-                document.getElementById('login-overlay').style.display = 'none';
-            } else {
-                errorMsg.style.display = 'block';
+        function adjustPadding() {
+            const header = document.getElementById('header-container');
+            const content = document.getElementById('main-content');
+            if (header && content) {
+                const headerHeight = header.offsetHeight;
+                content.style.paddingTop = (headerHeight + 25) + 'px';
             }
         }
 
-        // --- Rendering ---
         function renderContent() {
-            const container = document.getElementById('content-area');
-            container.innerHTML = '';
-            
+            const wrapper = document.getElementById('sentences-wrapper');
+            let html = '';
             sentenceData.forEach((item, index) => {
-                const el = document.createElement('div');
-                el.className = 'sentence-item';
-                el.innerHTML = `
-                    <div class="pinyin-line">${item.pinyin}</div>
-                    <div class="hanzi-line">${item.text}</div>
-                    <div class="controls">
-                        <button class="play-btn" id="btn-${index}" onclick="togglePlay(${index})">
-                            ▶
-                        </button>
+                html += `
+                    <div class="sentence-container" id="sentence-${index}">
+                        <div class="pinyin">${item.pinyin}</div>
+                        <div class="hanzi">${item.text}</div>
+                        <div class="controls-row">
+                            <button class="play-btn" id="btn-${index}" onclick="togglePlay(${index})">
+                                <span class="icon">▶</span> <span class="text">播放</span>
+                            </button>
+                        </div>
                     </div>
                 `;
-                container.appendChild(el);
             });
+            wrapper.innerHTML = html;
         }
 
-        function renderTrack() {
-            const track = document.getElementById('star-track');
-            track.innerHTML = '';
-            
-            sentenceData.forEach((_, index) => {
-                const star = document.createElement('div');
-                star.className = 'star-node';
-                star.id = `star-${index}`;
-                star.innerHTML = '★'; // or font awesome star
-                track.appendChild(star);
-            });
-
-            const trophy = document.createElement('div');
-            trophy.className = 'trophy-node';
-            trophy.id = 'trophy';
-            trophy.innerHTML = '🏆';
-            track.appendChild(trophy);
+        function renderRewardTrack() {
+            const track = document.getElementById('reward-track');
+            let html = '';
+            for (let i = 0; i < sentenceData.length; i++) {
+                html += `<div class="star-wrapper">
+                            <div class="star" id="star-${i}">★</div>
+                            <div class="track-line"></div>
+                         </div>`;
+            }
+            html += `<div class="trophy">🏆</div>`;
+            track.innerHTML = html;
         }
 
-        // --- Audio Logic ---
+        function checkLogin() {
+            const user = document.getElementById('username').value.trim();
+            const pass = document.getElementById('password').value.trim();
+            const msg = document.getElementById('login-msg');
+
+            if (!user) {
+                msg.textContent = "請輸入名字";
+                return;
+            }
+            if (pass === "vtcpsc") {
+                currentUser = user;
+                const wrapper = document.getElementById('sentences-wrapper');
+                const track = document.getElementById('reward-track');
+                if (wrapper && wrapper.children.length === 0) renderContent();
+                if (track && track.children.length === 0) renderRewardTrack();
+                adjustPadding();
+
+                document.getElementById('login-overlay').style.opacity = '0';
+                setTimeout(() => {
+                    document.getElementById('login-overlay').style.display = 'none';
+                    adjustPadding();
+                }, 300);
+            } else {
+                msg.textContent = "請輸入正確密碼";
+            }
+        }
+
         function togglePlay(index) {
             const btn = document.getElementById(`btn-${index}`);
-            const isPlaying = btn.classList.contains('playing');
+            const btnText = btn.querySelector('.text');
+            const btnIcon = btn.querySelector('.icon');
 
-            // Reset all other buttons
-            stopAll();
-
-            if (!isPlaying) {
-                // Start Playing
-                btn.classList.add('playing');
-                btn.innerHTML = '❚❚';
-                
-                const startT = sentenceData[index].start;
-                const endT = sentenceData[index].end;
-
-                // Resume logic: if within range, continue; else start from beginning of sentence
-                if (audio.currentTime < startT || audio.currentTime >= endT) {
-                    audio.currentTime = startT;
-                }
-                
-                audio.play();
-
-                // Check for end of sentence
-                playInterval = setInterval(() => {
-                    if (audio.currentTime >= endT) {
-                        stopAll(); // Pause at end
-                        audio.pause();
-                        audio.currentTime = startT; // Reset to start of sentence for next click
-                        markCompleted(index);
+            if (playingIndex === index) {
+                if (isPlaying) {
+                    audioPlayer.pause();
+                    isPlaying = false;
+                    btn.classList.add('paused');
+                    btnText.textContent = "繼續";
+                    btnIcon.textContent = "❚❚";
+                } else {
+                    if (audioPlayer.currentTime >= sentenceData[index].start + sentenceData[index].duration - 0.1) {
+                         audioPlayer.currentTime = sentenceData[index].start;
                     }
-                }, 50);
+                    audioPlayer.play();
+                    isPlaying = true;
+                    btn.classList.remove('paused');
+                    btnText.textContent = "暫停";
+                    btnIcon.textContent = "❚❚";
+                }
             } else {
-                // Pause
-                audio.pause();
-                btn.classList.remove('playing');
-                btn.innerHTML = '▶';
-                clearInterval(playInterval);
+                resetAllButtons();
+                playingIndex = index;
+                audioPlayer.currentTime = sentenceData[index].start;
+                audioPlayer.play();
+                isPlaying = true;
+                btn.classList.remove('paused');
+                btnText.textContent = "暫停";
+                btnIcon.textContent = "❚❚";
+                document.querySelectorAll('.sentence-container').forEach(el => el.classList.remove('playing'));
+                document.getElementById(`sentence-${index}`).classList.add('playing');
+            }
+
+            if (checkInterval) clearInterval(checkInterval);
+            checkInterval = setInterval(checkProgress, 50);
+        }
+
+        function checkProgress() {
+            if (playingIndex === -1) return;
+            const currentData = sentenceData[playingIndex];
+            const endTime = currentData.start + currentData.duration;
+
+            if (audioPlayer.currentTime >= endTime) {
+                audioPlayer.pause();
+                isPlaying = false;
+                const btn = document.getElementById(`btn-${playingIndex}`);
+                if (btn) {
+                    btn.querySelector('.text').textContent = "重播";
+                    btn.querySelector('.icon').textContent = "↻";
+                    btn.classList.remove('paused');
+                }
+                markSentenceComplete(playingIndex);
+                clearInterval(checkInterval);
             }
         }
 
-        function stopAll() {
-            clearInterval(playInterval);
-            audio.pause();
-            document.querySelectorAll('.play-btn').forEach(b => {
-                b.classList.remove('playing');
-                b.innerHTML = '▶';
+        function resetAllButtons() {
+            document.querySelectorAll('.play-btn').forEach(btn => {
+                btn.querySelector('.text').textContent = "播放";
+                btn.querySelector('.icon').textContent = "▶";
+                btn.classList.remove('paused');
             });
+            isPlaying = false;
         }
 
-        function markCompleted(index) {
-            playedSentences.add(index);
-            
-            // Update Star
-            document.getElementById(`star-${index}`).classList.add('completed');
-
-            // Check All
-            if (playedSentences.size === sentenceData.length) {
-                document.getElementById('trophy').classList.add('completed');
-                const completeBtn = document.getElementById('complete-btn');
-                completeBtn.classList.add('active');
-                completeBtn.disabled = false;
+        function markSentenceComplete(index) {
+            if (!playedSentences[index]) {
+                playedSentences[index] = true;
+                const star = document.getElementById(`star-${index}`);
+                if (star) star.classList.add('active');
+                const wrappers = document.querySelectorAll('.star-wrapper');
+                if (wrappers[index]) {
+                     const line = wrappers[index].querySelector('.track-line');
+                     if (line) line.classList.add('active');
+                }
+                checkAllCompleted();
             }
         }
 
-        // --- Completion Logic ---
-        function handleCompletion() {
-            if (playedSentences.size < sentenceData.length) return;
+        function checkAllCompleted() {
+            if (playedSentences.every(Boolean)) {
+                document.querySelector('.trophy').classList.add('active');
+                const finishBtn = document.getElementById('finish-btn');
+                finishBtn.classList.add('active');
+                finishBtn.textContent = "🎉 我已完成跟讀練習啦！";
+                setTimeout(() => {
+                   window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+                }, 500);
+            }
+        }
 
-            const date = new Date();
-            const dateStr = `${date.getMonth() + 1}月${date.getDate()}日`;
-            const msg = `${currentUser}已於${dateStr}完成作品9號跟讀練習！`;
+        function handleFinish() {
+            if (!playedSentences.every(Boolean)) return;
+            const now = new Date();
+            const dateStr = `${now.getMonth() + 1}月${now.getDate()}日`;
+            const textToCopy = `${currentUser}已於${dateStr}完成作品9號跟讀練習！`;
 
-            // Copy to clipboard
-            navigator.clipboard.writeText(msg).then(() => {
-                document.getElementById('completion-modal').style.display = 'flex';
-            }).catch(err => {
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(textToCopy).then(() => {
+                    document.getElementById('modal').style.display = 'flex';
+                }).catch(() => fallbackCopy(textToCopy));
+            } else {
+                fallbackCopy(textToCopy);
+            }
+        }
+        
+        function fallbackCopy(text) {
+            const textArea = document.createElement("textarea");
+            textArea.value = text;
+            textArea.style.position = "fixed";
+            document.body.appendChild(textArea);
+            textArea.focus();
+            textArea.select();
+            try {
+                document.execCommand('copy');
+                document.getElementById('modal').style.display = 'flex';
+            } catch (err) {
                 console.error('Copy failed', err);
-                document.getElementById('completion-modal').style.display = 'flex'; // Show anyway
-            });
+                alert("自動複製失敗，請手動截圖分享！");
+            }
+            document.body.removeChild(textArea);
         }
 
         function closeModal() {
-            document.getElementById('completion-modal').style.display = 'none';
+            document.getElementById('modal').style.display = 'none';
         }
 
-        // --- Developer Mode ---
+        // 開發者模式邏輯
+        let devRecording = false;
+        let devStartTime = 0;
+        let recordedData = [];
+
         function toggleDevPanel() {
             const panel = document.getElementById('dev-panel');
-            panel.style.display = panel.style.display === 'block' ? 'none' : 'block';
+            panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
         }
 
-        function startRecording() {
-            if (isRecording) return;
-            isRecording = true;
-            currentRecordIdx = 0;
-            recordedTimestamps = [];
-            
-            // Reset audio
-            audio.currentTime = 0;
-            audio.play();
-
-            // Start loop to update UI
-            document.getElementById('dev-current-idx').innerText = "0 (" + sentenceData[0].text.substring(0,5) + "...)";
-            
-            const timer = setInterval(() => {
-                document.getElementById('dev-timer').innerText = audio.currentTime.toFixed(2);
-                if (audio.ended) {
-                    clearInterval(timer);
-                    finishRecording();
-                }
-            }, 50);
-
-            // Listen for Space
-            window.addEventListener('keydown', handleSpaceRecord);
+        function startDevRecording() {
+            devRecording = true;
+            playingIndex = 0;
+            recordedData = JSON.parse(JSON.stringify(sentenceData));
+            document.getElementById('btn-record-start').classList.add('recording');
+            document.getElementById('btn-record-start').textContent = "錄製中...";
+            audioPlayer.currentTime = 0;
+            audioPlayer.play();
+            devStartTime = 0;
+            updateDevInfo();
+            document.addEventListener('keydown', devKeyHandler);
         }
 
-        function handleSpaceRecord(e) {
+        function devKeyHandler(e) {
             if (e.code === 'Space') {
                 e.preventDefault();
                 markNextSentence();
@@ -700,53 +821,49 @@
         }
 
         function markNextSentence() {
-            if (!isRecording) return;
-            
-            const time = audio.currentTime;
-            
-            // If it's the first one, start is 0. Else start is prev end.
-            let start = 0;
-            if (currentRecordIdx > 0) {
-                start = recordedTimestamps[currentRecordIdx - 1].end;
-            }
-
-            recordedTimestamps.push({
-                start: parseFloat(start.toFixed(2)),
-                end: parseFloat(time.toFixed(2))
-            });
-
-            currentRecordIdx++;
-            
-            if (currentRecordIdx < sentenceData.length) {
-                 document.getElementById('dev-current-idx').innerText = currentRecordIdx + " (" + sentenceData[currentRecordIdx].text.substring(0,5) + "...)";
+            if (!devRecording || playingIndex >= sentenceData.length) return;
+            const now = audioPlayer.currentTime;
+            const duration = now - devStartTime;
+            recordedData[playingIndex].start = parseFloat(devStartTime.toFixed(2));
+            recordedData[playingIndex].duration = parseFloat(duration.toFixed(2));
+            playingIndex++;
+            devStartTime = now;
+            if (playingIndex >= sentenceData.length) {
+                finishDevRecording();
             } else {
-                finishRecording();
+                updateDevInfo();
             }
         }
 
-        function finishRecording() {
-            isRecording = false;
-            audio.pause();
-            window.removeEventListener('keydown', handleSpaceRecord);
-            
-            // Generate JSON
-            // We merge the captured times with original text/pinyin
-            let newJson = sentenceData.map((item, idx) => {
-                if (recordedTimestamps[idx]) {
-                    return { ...item, start: recordedTimestamps[idx].start, end: recordedTimestamps[idx].end };
-                }
-                return item;
-            });
-            
-            document.getElementById('json-output').value = JSON.stringify(newJson, null, 2);
-            alert("錄製完成！JSON已生成。請複製並替換代碼中的 sentenceData 變量。");
+        function finishDevRecording() {
+            devRecording = false;
+            audioPlayer.pause();
+            document.getElementById('btn-record-start').classList.remove('recording');
+            document.getElementById('btn-record-start').textContent = "▶ 重新錄製";
+            document.getElementById('dev-text').textContent = "錄製完成！請點擊複製 JSON";
+            document.removeEventListener('keydown', devKeyHandler);
+            alert("錄製完成！請點擊「複製 JSON」並替換源代碼中的變量。");
         }
 
-        function copyJson() {
-            const text = document.getElementById('json-output').value;
-            navigator.clipboard.writeText(text);
-            alert("已複製");
+        function updateDevInfo() {
+            if (playingIndex < sentenceData.length) {
+                document.getElementById('dev-index').textContent = playingIndex;
+                document.getElementById('dev-text').textContent = sentenceData[playingIndex].text;
+            }
         }
+
+        function exportJson() {
+            const jsonStr = JSON.stringify(recordedData, null, 4);
+            navigator.clipboard.writeText("var sentenceData = " + jsonStr + ";").then(() => {
+                alert("JSON 已複製！請去代碼中替換 var sentenceData = ... 部分");
+            });
+        }
+
+        setInterval(() => {
+            if (document.getElementById('dev-panel').style.display !== 'none') {
+                document.getElementById('dev-time').textContent = audioPlayer.currentTime.toFixed(2);
+            }
+        }, 100);
 
     </script>
 </body>
